@@ -585,9 +585,15 @@ export function buildPlan(
 
   const itemsById = new Map(existing.items.map((item) => [item.id, item]));
 
+  const categoryNameById = new Map<string, string>();
+  for (const cat of existing.categories) {
+    categoryNameById.set(cat.id, normalise(cat.name));
+  }
+
   const itemIdsByName = new Map<string, string[]>();
   for (const item of existing.items) {
-    const key = normalise(item.name);
+    const catPart = item.categoryId ? (categoryNameById.get(item.categoryId) ?? '') : '';
+    const key = normalise(item.name) + '\0' + catPart;
     itemIdsByName.set(key, [...(itemIdsByName.get(key) ?? []), item.id]);
   }
 
@@ -606,10 +612,10 @@ export function buildPlan(
   }
 
   // ── collapse ──────────────────────────────────────────────────────────
-  // Rows sharing an item name are one product with several variants.
+  // Rows sharing a name AND category are one product with several variants.
   const groups = new Map<string, ParsedRow[]>();
   for (const row of usable) {
-    const key = normalise(row.name);
+    const key = normalise(row.name) + '\0' + normalise(row.category ?? '');
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
 

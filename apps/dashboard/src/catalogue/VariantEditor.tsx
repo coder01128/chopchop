@@ -72,8 +72,6 @@ export function VariantEditor({
   }
 
   function toggleAttribute(name: string) {
-    if (lockedAttributes.includes(name)) return;
-
     if (shape.names.includes(name)) {
       const names = shape.names.filter((entry) => entry !== name);
       const values = { ...shape.values };
@@ -130,12 +128,11 @@ export function VariantEditor({
                   className={styles.chip}
                   data-on={on || undefined}
                   data-locked={locked || undefined}
-                  title={locked ? 'Already used by saved variants — cannot be switched off.' : undefined}
+                  title={locked ? 'Has saved variants — unticking will remove them.' : undefined}
                 >
                   <input
                     type="checkbox"
                     checked={on}
-                    disabled={locked}
                     onChange={() => toggleAttribute(attribute.name)}
                   />
                   {attribute.label || attribute.name}

@@ -250,6 +250,37 @@ describe('collapsing', () => {
     expect(plan.items[0].variants).toHaveLength(3);
   });
 
+  it('keeps items separate when names match but categories differ', () => {
+    const rows = rowsFrom(
+      ['Category', 'Name', 'Price'],
+      [
+        ['LCD Screen', 'Apple 11', '610'],
+        ['Battery', 'Apple 11', '200'],
+        ['Back Glass', 'Apple 11', '130'],
+      ],
+      [],
+    );
+
+    const plan = buildPlan(rows, catalogue(), COUNTED);
+    expect(plan.items).toHaveLength(3);
+    expect(plan.items.map((i) => i.categoryName).sort()).toEqual(['Back Glass', 'Battery', 'LCD Screen']);
+  });
+
+  it('still collapses same name + same category into one item', () => {
+    const rows = rowsFrom(
+      ['Category', 'Name', 'Size', 'Price'],
+      [
+        ['Shoes', 'Sneaker', '8', '899'],
+        ['Shoes', 'Sneaker', '9', '899'],
+      ],
+      SHOES,
+    );
+
+    const plan = buildPlan(rows, catalogue(), COUNTED);
+    expect(plan.items).toHaveLength(1);
+    expect(plan.items[0].variants).toHaveLength(2);
+  });
+
   it('reports the same variant given twice rather than writing it twice', () => {
     const rows = rowsFrom(
       ['Name', 'Size', 'Price'],
@@ -320,6 +351,41 @@ describe('matching', () => {
     expect(plan.items[0].itemId).toBeNull();
     expect(plan.items[0].outcome).toBe('new');
     expect(plan.counts.newProducts).toBe(1);
+  });
+
+  it('matches by name+category, so same name in different categories stays separate', () => {
+    const cats = catalogue({
+      items: [
+        item('lcd-11', 'Apple 11', { categoryId: 'cat-lcd' }),
+        item('bat-11', 'Apple 11', { categoryId: 'cat-bat' }),
+      ],
+      variants: [
+        variant('v-lcd', 'lcd-11', {}, { price: 610 }),
+        variant('v-bat', 'bat-11', {}, { price: 200 }),
+      ],
+      categories: [
+        { id: 'cat-lcd', name: 'LCD Screen', sortOrder: 1 },
+        { id: 'cat-bat', name: 'Battery', sortOrder: 2 },
+      ],
+    });
+
+    const rows = rowsFrom(
+      ['Category', 'Name', 'Price'],
+      [
+        ['LCD Screen', 'Apple 11', '650'],
+        ['Battery', 'Apple 11', '210'],
+      ],
+      [],
+    );
+
+    const plan = buildPlan(rows, cats, COUNTED);
+    expect(plan.items).toHaveLength(2);
+    const lcd = plan.items.find((i) => i.categoryName === 'LCD Screen')!;
+    const bat = plan.items.find((i) => i.categoryName === 'Battery')!;
+    expect(lcd.itemId).toBe('lcd-11');
+    expect(bat.itemId).toBe('bat-11');
+    expect(lcd.variants[0].outcome).toBe('update');
+    expect(bat.variants[0].outcome).toBe('update');
   });
 
   it('two matches are ambiguous and are never auto-resolved', () => {

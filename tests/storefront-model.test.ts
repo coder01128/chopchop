@@ -171,6 +171,25 @@ describe('selectors', () => {
     expect(matchVariant(shoes, { size: '8', colour: 'black' })?.id).toBe('b');
     expect(matchVariant(shoes, { size: '8', colour: 'white' })).toBeNull();
   });
+
+  it('uses intersection of attribute names, so mixed-dimension bad data has no dead-end selectors', () => {
+    const merged = [
+      variant({ id: 'lcd', attributes: {} }),
+      variant({ id: 'case-b', attributes: { colour: 'black' } }),
+      variant({ id: 'case-w', attributes: { colour: 'white' } }),
+    ];
+    const selectors = selectorsFor(merged, ['colour']);
+    expect(selectors).toEqual([]);
+  });
+
+  it('still shows selectors when all variants share the same attributes', () => {
+    const uniform = [
+      variant({ id: 'a', attributes: { size: '8', colour: 'white' } }),
+      variant({ id: 'b', attributes: { size: '9', colour: 'black' } }),
+    ];
+    const selectors = selectorsFor(uniform, ['size', 'colour']);
+    expect(selectors.map((s) => s.name)).toEqual(['size', 'colour']);
+  });
 });
 
 describe('the WhatsApp message', () => {

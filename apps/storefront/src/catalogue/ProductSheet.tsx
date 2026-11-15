@@ -76,10 +76,15 @@ export function ProductSheet({
   const attributeLabel = (name: string) =>
     tenant.attributeSchema.find((attribute) => attribute.name === name)?.label || name;
 
-  /** Is any variant carrying this value orderable? Greys the dead options out. */
+  /** Is any variant carrying this value orderable given what is already chosen? */
   function valueAvailable(name: string, value: string): boolean {
     return item.variants.some(
-      (candidate) => candidate.attributes[name] === value && !isSoldOut(candidate, tenant.stockMode),
+      (candidate) =>
+        candidate.attributes[name] === value &&
+        !isSoldOut(candidate, tenant.stockMode) &&
+        Object.entries(chosen).every(
+          ([n, v]) => n === name || candidate.attributes[n] === v,
+        ),
     );
   }
 

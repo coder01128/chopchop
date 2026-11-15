@@ -117,11 +117,26 @@ export function selectorsFor(
   variants: StorefrontVariant[],
   paletteOrder: string[],
 ): { name: string; values: string[] }[] {
-  const seen = new Map<string, string[]>();
+  if (variants.length === 0) return [];
 
+  // Intersection of attribute names: only attributes that EVERY variant
+  // carries. A merged item with mixed dimensions (bad data) degrades to
+  // fewer selectors rather than offering dead-end combinations.
+  let common: Set<string> | null = null;
+  for (const variant of variants) {
+    const names = new Set(
+      Object.entries(variant.attributes)
+        .filter(([, v]) => typeof v === 'string')
+        .map(([n]) => n),
+    );
+    common = common === null ? names : new Set([...common].filter((n) => names.has(n)));
+  }
+
+  const seen = new Map<string, string[]>();
   for (const variant of variants) {
     for (const [name, value] of Object.entries(variant.attributes)) {
       if (typeof value !== 'string') continue;
+      if (!common!.has(name)) continue;
       const values = seen.get(name) ?? [];
       if (!values.includes(value)) values.push(value);
       seen.set(name, values);
