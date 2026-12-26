@@ -1,0 +1,17 @@
+# Secret scanning config for gitleaks (used by the Secret scan workflow).
+# Starts from gitleaks' default rules, then allows only keys that are
+# public by design and safe in page code.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public keys meant for page code"
+regexTarget = "match"
+regexes = [
+  # PostHog project tokens (write-only analytics, public by design)
+  '''phc_[A-Za-z0-9]{20,}''',
+  # Supabase publishable keys (protected by row-level security)
+  '''sb_publishable_[A-Za-z0-9_-]{20,}''',
+  # Legacy Supabase anon JWTs (payload contains "role":"anon")
+  '''eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]*cm9sZSI6ImFub24i[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+''',
+]
